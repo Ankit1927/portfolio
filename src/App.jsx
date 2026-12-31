@@ -268,7 +268,7 @@ function Tilt({ children, className, onClick, cursor }) {
 }
 
 function Channels({ onPlay }) {
-  const [tab, setTab] = useState('baniya');
+  const [tab, setTab] = useState('selected');
   const ch = channels.find((c) => c.key === tab);
   return (
     <Fold id="channels" className="channels" kind="drop">
@@ -288,7 +288,7 @@ function Channels({ onPlay }) {
         <motion.div key={tab} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.45 }}>
           <div className="ch-intro">
             <p><b>{ch.tag}.</b> {ch.blurb}</p>
-            <Magnetic className="btn ghost small" href={ch.url} cursor="VISIT">Visit channel ↗</Magnetic>
+            {ch.url && <Magnetic className="btn ghost small" href={ch.url} cursor="VISIT">Visit channel ↗</Magnetic>}
           </div>
           <div className={`thumbs n${ch.videos.length}`}>
             {ch.videos.map((v, i) => (

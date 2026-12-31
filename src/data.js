@@ -29,6 +29,20 @@ export const reels = [
 
 export const channels = [
   {
+    key: 'selected',
+    name: 'Selected work',
+    tag: 'Six videos I’d show you first',
+    blurb: 'Cinematic case files from Blank Cheque and product videos for my own software. Click any one to watch it here.',
+    videos: [
+      { id: 'LS5uyr080kQ', title: '26/11 Mumbai Attack: The Complete Case File', views: 'Blank Cheque' },
+      { id: 'JRPAoq-eTCo', title: 'Dyatlov Pass: Why 9 Hikers Left Their Tent at −30°', views: 'Blank Cheque' },
+      { id: 'BFuc1mnk_GQ', title: 'Mary Celeste: Why 10 Sailors Left a Floating Ship', views: 'Blank Cheque' },
+      { id: 'NgHYQxuwW5c', title: 'The Last Ride — CrimeDoc demo in 4K', views: 'Blank Cheque' },
+      { id: '5F6brJyqeSM', title: 'The Fastest Way to Fill Online Forms (Job, KYC, Admissions)', views: 'ApplyN' },
+      { id: 'Q6bH-wh8crc', title: 'KrutiAI tutorial', views: 'ApplyN' },
+    ],
+  },
+  {
     key: 'baniya',
     name: 'Baniya Dimag',
     tag: 'Hindi business case studies',
