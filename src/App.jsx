@@ -396,17 +396,59 @@ function Contact() {
   );
 }
 
+/* YouTube player: loaded in the background so a click plays at once.
+   If the browser blocks sound on autoplay, play muted straight away and offer one tap for sound. */
+let ytApi;
+export function loadYT() {
+  if (ytApi) return ytApi;
+  ytApi = new Promise((res) => {
+    if (window.YT?.Player) return res(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    document.head.appendChild(s);
+  });
+  return ytApi;
+}
+
 function Lightbox({ id, onClose }) {
+  const host = useRef();
+  const player = useRef();
+  const [muted, setMuted] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose();
+    const k = (e) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', k);
     lenis?.stop();
-    return () => { window.removeEventListener('keydown', k); lenis?.start(); };
-  }, [onClose]);
+    let alive = true, check;
+    loadYT().then((YT) => {
+      if (!alive || !host.current) return;
+      player.current = new YT.Player(host.current, {
+        videoId: id,
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        events: {
+          onReady: (e) => {
+            e.target.playVideo();
+            check = setTimeout(() => {
+              const st = e.target.getPlayerState?.();
+              if (st !== 1 && st !== 3) { e.target.mute(); e.target.playVideo(); setMuted(true); }
+            }, 900);
+          },
+        },
+      });
+    });
+    return () => { alive = false; clearTimeout(check); window.removeEventListener('keydown', k); try { player.current?.destroy(); } catch {} lenis?.start(); };
+  }, [id]);
+  const sound = (e) => { e.stopPropagation(); const p = player.current; if (!p) return; p.unMute(); p.setVolume(100); p.playVideo(); setMuted(false); };
   return (
     <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} data-cursor="CLOSE">
-      <motion.div className="lb-frame" initial={{ scale: 0.85, y: 40 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }} onClick={(e) => e.stopPropagation()}>
-        <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`} title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      <motion.div className="lb-frame" initial={{ scale: 0.92, y: 24 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }} onClick={(e) => e.stopPropagation()}>
+        <div className="lb-host"><div ref={host} /></div>
+        {muted && <button className="lb-sound mono" onClick={sound} data-cursor="SOUND">🔊 Tap for sound</button>}
       </motion.div>
       <button className="lb-close mono" onClick={onClose}>Close ✕</button>
     </motion.div>
@@ -416,6 +458,11 @@ function Lightbox({ id, onClose }) {
 export default function App() {
   const [ready, setReady] = useState(false);
   const [play, setPlay] = useState(null);
+  useEffect(() => {
+    const warm = () => loadYT();
+    const t = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm) : warm()), 2500);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     lenis = new Lenis({ lerp: 0.18, smoothWheel: true, wheelMultiplier: 1.1 });
     let raf;

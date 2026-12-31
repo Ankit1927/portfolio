@@ -234,7 +234,9 @@ footer { margin-top: auto; padding-top: 80px; padding-bottom: 40px; display: fle
 /* lightbox */
 .lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(5, 5, 6, 0.92); backdrop-filter: blur(10px); display: grid; place-items: center; padding: var(--pad); }
 .lb-frame { width: min(1200px, 100%); aspect-ratio: 16/9; border-radius: 18px; overflow: hidden; box-shadow: 0 40px 140px rgba(0,0,0,.8); background: #000; }
-.lb-frame iframe { width: 100%; height: 100%; border: 0; }
+.lb-frame { position: relative; }
+.lb-host, .lb-host > div, .lb-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.lb-sound { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--red); color: var(--ink); padding: 12px 20px; border-radius: 99px; font-size: 12px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .lb-close { position: absolute; top: 22px; right: var(--pad); color: var(--paper); }
 
 /* ---------- 3D layer ---------- */
