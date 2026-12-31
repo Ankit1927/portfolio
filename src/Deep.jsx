@@ -127,7 +127,7 @@ function ApplyNDemo({ progress }) {
   const [phase, setPhase] = useState(0);
   useMotionValueEvent(progress, 'change', (v) => {
     setFilled(Math.max(0, Math.min(FORM.length, Math.floor((v - 0.3) / 0.035))));
-    setPhase(v);
+    setPhase(v < 0.28 ? 0 : v < 0.5 ? 0.3 : v < 0.55 ? 0.52 : v < 0.58 ? 0.56 : v < 0.78 ? 0.6 : 0.8);
   });
   return (
     <div className="dev browser">
@@ -169,7 +169,7 @@ const SUGG = ['कार्यालय', 'कार्यालयों', 'क
 
 function KrutiDemo({ progress }) {
   const [v, setV] = useState(0);
-  useMotionValueEvent(progress, 'change', setV);
+  useMotionValueEvent(progress, 'change', (p) => setV(Math.round(p * 400) / 400));
   // 0.22 → 0.8 types four words
   const t = Math.max(0, Math.min(1, (v - 0.22) / 0.58)) * WORDS.length;
   const done = Math.floor(t);
@@ -204,8 +204,6 @@ export function CaseStudy({ c, index, onPlay, light }) {
   const rotateX = useTransform(scrollYProgress, [0, 0.35, 1], [22, 6, 0]);
   const z = useTransform(scrollYProgress, [0, 0.35, 1], [-320, 0, 40]);
   const y = useTransform(scrollYProgress, [0, 0.35], [120, 0]);
-  const shadowX = useTransform(scrollYProgress, [0, 1], [70, -20]);
-  const shadow = useTransform(shadowX, (s) => `${s}px 70px 120px rgba(0,0,0,${light ? 0.28 : 0.6})`);
   const Demo = c.id === 'applyn' ? ApplyNDemo : KrutiDemo;
   const P = c.phases[ph];
   return (
@@ -235,7 +233,7 @@ export function CaseStudy({ c, index, onPlay, light }) {
           </div>
         </div>
         <div className="case-stage">
-          <motion.div className="case-device" style={{ rotateY, rotateX, z, y, boxShadow: shadow }}>
+          <motion.div className="case-device" style={{ rotateY, rotateX, z, y }}>
             <Demo progress={scrollYProgress} />
           </motion.div>
         </div>
@@ -249,12 +247,9 @@ export function useCoverflow(slots, mv) {
   const update = () => {
     const vw = window.innerWidth;
     if (vw <= 900) { slots.current.forEach((el) => el && (el.firstChild.style.transform = '')); return; }
-    slots.current.forEach((el) => {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const d = Math.max(-1.6, Math.min(1.6, (r.left + r.width / 2 - vw * 0.58) / (vw * 0.5)));
-      el.firstChild.style.transform = `translateZ(${-140 - Math.abs(d) * 240}px) rotateY(${-d * 32}deg) translateY(${d * d * 30 - 20}px)`;
-    });
+    const els = slots.current.filter(Boolean);
+    const ds = els.map((el) => { const r = el.getBoundingClientRect(); return Math.max(-1.6, Math.min(1.6, (r.left + r.width / 2 - vw * 0.58) / (vw * 0.5))); });
+    els.forEach((el, i) => { const d = ds[i]; el.firstChild.style.transform = `translateZ(${-140 - Math.abs(d) * 240}px) rotateY(${-d * 32}deg) translateY(${d * d * 30 - 20}px)`; });
   };
   useMotionValueEvent(mv, 'change', update);
   return update;

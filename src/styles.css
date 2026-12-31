@@ -248,7 +248,7 @@ footer { margin-top: auto; padding-top: 80px; padding-bottom: 40px; display: fle
 .reels-sticky { perspective: 1300px; perspective-origin: 58% 50%; }
 .reel-track { transform-style: preserve-3d; }
 .reel-slot { flex: 0 0 auto; transform-style: preserve-3d; }
-.reel-3d { transform-style: preserve-3d; transition: transform .25s linear; will-change: transform; }
+.reel-3d { transform-style: preserve-3d; will-change: transform; }
 .thumbs { perspective: 1400px; }
 .thumbs > div { transform-style: preserve-3d; }
 
@@ -327,7 +327,8 @@ footer { margin-top: auto; padding-top: 80px; padding-bottom: 40px; display: fle
 .case.light .watch { border-color: rgba(11,11,13,.2); }
 .watch img { width: 64px; height: 38px; object-fit: cover; border-radius: 99px; }
 .case-stage { perspective: 1400px; perspective-origin: 40% 40%; display: grid; place-items: center; height: 100%; }
-.case-device { width: 100%; max-width: 680px; border-radius: 16px; transform-style: preserve-3d; will-change: transform; }
+.case-device { width: 100%; max-width: 680px; border-radius: 16px; transform-style: preserve-3d; will-change: transform; box-shadow: 30px 60px 110px rgba(0,0,0,.5); }
+.case.light .case-device { box-shadow: 30px 60px 110px rgba(0,0,0,.22); }
 
 /* device mockups */
 .dev { border-radius: 16px; overflow: hidden; background: #fff; color: #1b1b1f; font-family: var(--sans); box-shadow: 0 0 0 1px rgba(0,0,0,.08); }

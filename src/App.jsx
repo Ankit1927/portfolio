@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform, useSpring, useInView, useMotionValueEvent, useVelocity, AnimatePresence, animate } from 'motion/react';
+import { motion, useScroll, useTransform, useSpring, useInView, useMotionValueEvent, useVelocity, useMotionValue, AnimatePresence, animate } from 'motion/react';
 import Lenis from 'lenis';
 import { Player } from '@remotion/player';
 import { Showreel, SHOWREEL_FRAMES } from './remotion/Showreel';
@@ -25,13 +25,13 @@ let lenis;
 function Leader({ onDone }) {
   const [n, setN] = useState(3);
   useEffect(() => {
-    if (n === 0) { const t = setTimeout(onDone, 260); return () => clearTimeout(t); }
-    const t = setTimeout(() => setN(n - 1), 420);
+    if (n === 0) { const t = setTimeout(onDone, 80); return () => clearTimeout(t); }
+    const t = setTimeout(() => setN(n - 1), 240);
     return () => clearTimeout(t);
   }, [n, onDone]);
   return (
     <motion.div className="leader" exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}>
-      <div className="leader-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" /><motion.circle key={n} cx="100" cy="100" r="88" className="sweep" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.42, ease: 'linear' }} /></svg>
+      <div className="leader-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" /><motion.circle key={n} cx="100" cy="100" r="88" className="sweep" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.24, ease: 'linear' }} /></svg>
         <span>{n || '●'}</span>
       </div>
       <div className="leader-meta mono"><span>ANKIT_SINGH_PATEL.mp4</span><span>4K · 30 FPS</span></div>
@@ -41,22 +41,22 @@ function Leader({ onDone }) {
 
 /* ---------- cursor ---------- */
 function Cursor() {
-  const [pos, setPos] = useState({ x: -100, y: -100 });
+  const x = useMotionValue(-100), y = useMotionValue(-100);
   const [label, setLabel] = useState('');
   const last = useRef('');
   useEffect(() => {
+    let cur = '';
     const move = (e) => {
-      setPos({ x: e.clientX, y: e.clientY });
+      x.set(e.clientX); y.set(e.clientY);
       const t = e.target.closest?.('[data-cursor]');
       const l = t ? t.getAttribute('data-cursor') : '';
-      if (l) last.current = l;
-      setLabel(l);
+      if (l !== cur) { cur = l; if (l) last.current = l; setLabel(l); }
     };
-    window.addEventListener('pointermove', move);
+    window.addEventListener('pointermove', move, { passive: true });
     return () => window.removeEventListener('pointermove', move);
   }, []);
   return (
-    <motion.div className={`cursor ${label ? 'big' : ''}`} animate={{ x: pos.x, y: pos.y }} transition={{ type: 'spring', stiffness: 1400, damping: 60, mass: 0.2 }}>
+    <motion.div className={`cursor ${label ? 'big' : ''}`} style={{ x, y }}>
       <i className="cursor-ring" /><i className="cursor-dot" />
       <span className="cursor-label">{label || last.current}</span>
     </motion.div>
@@ -67,23 +67,25 @@ function Cursor() {
 function Hud() {
   const { scrollYProgress } = useScroll();
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const [tc, setTc] = useState('00:00:00:00');
+  const tcRef = useRef();
   const [active, setActive] = useState('top');
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
     const total = Math.round(v * 30 * 150); // the page plays like a 150-second film
     const s = Math.floor(total / 30), f = total % 30;
     const p2 = (n) => String(n).padStart(2, '0');
-    setTc(`00:${p2(Math.floor(s / 60))}:${p2(s % 60)}:${p2(f)}`);
-    let cur = 'top';
-    for (const c of CHAPTERS) { const el = document.getElementById(c.id); if (el && el.getBoundingClientRect().top < window.innerHeight * 0.45) cur = c.id; }
-    setActive(cur);
+    if (tcRef.current) tcRef.current.textContent = `00:${p2(Math.floor(s / 60))}:${p2(s % 60)}:${p2(f)}`;
   });
-  const go = (id) => lenis ? lenis.scrollTo(`#${id}`, { duration: 1.6 }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: '-45% 0px -54% 0px' });
+    CHAPTERS.forEach((c) => { const el = document.getElementById(c.id); el && io.observe(el); });
+    return () => io.disconnect();
+  }, []);
+  const go = (id) => lenis ? lenis.scrollTo(`#${id}`, { duration: 1.1 }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   return (
     <>
       <header className="hud-top mono">
         <a className="brand" onClick={() => go('top')} data-cursor="TOP">ANKIT<span>●</span>SINGH<span>●</span>PATEL</a>
-        <span className="rec"><i /> REC <b>{tc}</b></span>
+        <span className="rec"><i /> REC <b ref={tcRef}>00:00:00:00</b></span>
         <a className="hire" onClick={() => go('contact')} data-cursor="HI">Hire me ↗</a>
       </header>
       <nav className="scrubber mono">
@@ -150,9 +152,14 @@ function Hero({ ready }) {
   const pz = useTransform(scrollYProgress, [0, 1], [0, 160]);
   const cz = useTransform(scrollYProgress, [0, 1], [0, -420]);
   const cop = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const [m, setM] = useState({ x: 0, y: 0 });
+  const mx = useMotionValue(0), my = useMotionValue(0);
+  const tiltY = useSpring(useTransform(mx, (v) => v * 14), { stiffness: 80, damping: 18 });
+  const tiltX = useSpring(useTransform(my, (v) => -v * 10), { stiffness: 80, damping: 18 });
+  const player = useRef();
+  const onScreen = useInView(ref, { margin: '0px 0px -10% 0px' });
+  useEffect(() => { const p = player.current; if (!p) return; onScreen ? p.play() : p.pause(); }, [onScreen]);
   return (
-    <section id="top" className="hero" ref={ref} onPointerMove={(e) => setM({ x: e.clientX / window.innerWidth - 0.5, y: e.clientY / window.innerHeight - 0.5 })}>
+    <section id="top" className="hero" ref={ref} onPointerMove={(e) => { mx.set(e.clientX / window.innerWidth - 0.5); my.set(e.clientY / window.innerHeight - 0.5); }}>
       <motion.div className="hero-copy" style={{ z: cz, opacity: cop }}>
         <motion.p className="kicker mono" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 0.2 }}>
           <i /> Social media creator · AI video maker · Hindi & English
@@ -171,9 +178,9 @@ function Hero({ ready }) {
           <Magnetic className="btn ghost" href={`mailto:${person.email}`} cursor="MAIL">Work with me</Magnetic>
         </motion.div>
       </motion.div>
-      <motion.div className="hero-tilt" animate={{ rotateY: m.x * 14, rotateX: -m.y * 10 }} transition={{ type: 'spring', stiffness: 80, damping: 18 }}>
+      <motion.div className="hero-tilt" style={{ rotateY: tiltY, rotateX: tiltX }}>
       <motion.div className="hero-player" style={{ y, rotate: rot, rotateY: ry, rotateX: rx, z: pz }} initial={{ opacity: 0, clipPath: 'inset(50% 0 50% 0 round 28px)' }} animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0% 0 round 28px)' } : {}} transition={{ delay: 0.5, duration: 1.2, ease: [0.76, 0, 0.24, 1] }} data-cursor="LIVE">
-        <Player component={Showreel} durationInFrames={SHOWREEL_FRAMES} compositionWidth={1080} compositionHeight={1350} fps={30} autoPlay loop muted controls={false} clickToPlay={false} acknowledgeRemotionLicense style={{ width: '100%', aspectRatio: '1080/1350' }} />
+        <Player ref={player} component={Showreel} durationInFrames={SHOWREEL_FRAMES} compositionWidth={1080} compositionHeight={1350} fps={30} autoPlay loop muted controls={false} clickToPlay={false} acknowledgeRemotionLicense style={{ width: '100%', aspectRatio: '1080/1350' }} />
         <div className="player-tag mono">Rendered live with Remotion</div>
       </motion.div>
       </motion.div>
@@ -410,7 +417,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [play, setPlay] = useState(null);
   useEffect(() => {
-    lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    lenis = new Lenis({ lerp: 0.18, smoothWheel: true, wheelMultiplier: 1.1 });
     let raf;
     const loop = (t) => { lenis.raf(t); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
