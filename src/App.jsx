@@ -43,18 +43,22 @@ function Leader({ onDone }) {
 function Cursor() {
   const [pos, setPos] = useState({ x: -100, y: -100 });
   const [label, setLabel] = useState('');
+  const last = useRef('');
   useEffect(() => {
     const move = (e) => {
       setPos({ x: e.clientX, y: e.clientY });
       const t = e.target.closest?.('[data-cursor]');
-      setLabel(t ? t.getAttribute('data-cursor') : '');
+      const l = t ? t.getAttribute('data-cursor') : '';
+      if (l) last.current = l;
+      setLabel(l);
     };
     window.addEventListener('pointermove', move);
     return () => window.removeEventListener('pointermove', move);
   }, []);
   return (
-    <motion.div className={`cursor ${label ? 'big' : ''}`} animate={{ x: pos.x, y: pos.y }} transition={{ type: 'spring', stiffness: 700, damping: 40, mass: 0.3 }}>
-      <span>{label}</span>
+    <motion.div className={`cursor ${label ? 'big' : ''}`} animate={{ x: pos.x, y: pos.y }} transition={{ type: 'spring', stiffness: 1400, damping: 60, mass: 0.2 }}>
+      <i className="cursor-ring" /><i className="cursor-dot" />
+      <span className="cursor-label">{label || last.current}</span>
     </motion.div>
   );
 }
