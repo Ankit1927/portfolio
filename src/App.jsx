@@ -1,0 +1,434 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform, useSpring, useInView, useMotionValueEvent, useVelocity, AnimatePresence, animate } from 'motion/react';
+import Lenis from 'lenis';
+import { Player } from '@remotion/player';
+import { Showreel, SHOWREEL_FRAMES } from './remotion/Showreel';
+import { person, reels, channels, stats, tools, projects, tracks, media } from './data';
+
+const CHAPTERS = [
+  { id: 'top', label: 'Intro' },
+  { id: 'reels', label: 'Reels' },
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'channels', label: 'Channels' },
+  { id: 'built', label: 'Built' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'contact', label: 'Contact' },
+];
+
+let lenis;
+
+/* ---------- film leader intro ---------- */
+function Leader({ onDone }) {
+  const [n, setN] = useState(3);
+  useEffect(() => {
+    if (n === 0) { const t = setTimeout(onDone, 260); return () => clearTimeout(t); }
+    const t = setTimeout(() => setN(n - 1), 420);
+    return () => clearTimeout(t);
+  }, [n, onDone]);
+  return (
+    <motion.div className="leader" exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}>
+      <div className="leader-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" /><motion.circle key={n} cx="100" cy="100" r="88" className="sweep" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.42, ease: 'linear' }} /></svg>
+        <span>{n || '●'}</span>
+      </div>
+      <div className="leader-meta mono"><span>ANKIT_SINGH_PATEL.mp4</span><span>4K · 30 FPS</span></div>
+    </motion.div>
+  );
+}
+
+/* ---------- cursor ---------- */
+function Cursor() {
+  const [pos, setPos] = useState({ x: -100, y: -100 });
+  const [label, setLabel] = useState('');
+  useEffect(() => {
+    const move = (e) => {
+      setPos({ x: e.clientX, y: e.clientY });
+      const t = e.target.closest?.('[data-cursor]');
+      setLabel(t ? t.getAttribute('data-cursor') : '');
+    };
+    window.addEventListener('pointermove', move);
+    return () => window.removeEventListener('pointermove', move);
+  }, []);
+  return (
+    <motion.div className={`cursor ${label ? 'big' : ''}`} animate={{ x: pos.x, y: pos.y }} transition={{ type: 'spring', stiffness: 700, damping: 40, mass: 0.3 }}>
+      <span>{label}</span>
+    </motion.div>
+  );
+}
+
+/* ---------- HUD: timecode + chapter scrubber ---------- */
+function Hud() {
+  const { scrollYProgress } = useScroll();
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+  const [tc, setTc] = useState('00:00:00:00');
+  const [active, setActive] = useState('top');
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const total = Math.round(v * 30 * 92); // the page plays like a 92-second film
+    const s = Math.floor(total / 30), f = total % 30;
+    const p2 = (n) => String(n).padStart(2, '0');
+    setTc(`00:${p2(Math.floor(s / 60))}:${p2(s % 60)}:${p2(f)}`);
+    let cur = 'top';
+    for (const c of CHAPTERS) { const el = document.getElementById(c.id); if (el && el.getBoundingClientRect().top < window.innerHeight * 0.45) cur = c.id; }
+    setActive(cur);
+  });
+  const go = (id) => lenis ? lenis.scrollTo(`#${id}`, { duration: 1.6 }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  return (
+    <>
+      <header className="hud-top mono">
+        <a className="brand" onClick={() => go('top')} data-cursor="TOP">ANKIT<span>●</span>SINGH<span>●</span>PATEL</a>
+        <span className="rec"><i /> REC <b>{tc}</b></span>
+        <a className="hire" onClick={() => go('contact')} data-cursor="HI">Hire me ↗</a>
+      </header>
+      <nav className="scrubber mono">
+        <div className="scrub-track"><motion.div className="scrub-fill" style={{ scaleX: smooth }} /></div>
+        <div className="scrub-marks">
+          {CHAPTERS.map((c, i) => (
+            <button key={c.id} className={active === c.id ? 'on' : ''} onClick={() => go(c.id)} data-cursor="JUMP">
+              <em>{String(i).padStart(2, '0')}</em>{c.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </>
+  );
+}
+
+/* ---------- helpers ---------- */
+const Split = ({ text, delay = 0, className = '' }) => (
+  <span className={`split ${className}`} aria-label={text}>
+    {text.split('').map((ch, i) => (
+      <span className="mask" key={i} aria-hidden>
+        <motion.span initial={{ y: '110%' }} animate={{ y: '0%' }} transition={{ delay: delay + i * 0.035, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>{ch === ' ' ? '\u00a0' : ch}</motion.span>
+      </span>
+    ))}
+  </span>
+);
+
+const Reveal = ({ children, delay = 0, y = 40, className = '' }) => (
+  <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-12% 0px' }} transition={{ duration: 0.9, delay, ease: [0.16, 1, 0.3, 1] }}>{children}</motion.div>
+);
+
+function Magnetic({ children, className, href, onClick, cursor }) {
+  const ref = useRef();
+  const [o, setO] = useState({ x: 0, y: 0 });
+  return (
+    <motion.a ref={ref} className={className} href={href} onClick={onClick} target={href?.startsWith('http') ? '_blank' : undefined} rel="noreferrer" data-cursor={cursor}
+      onPointerMove={(e) => { const r = ref.current.getBoundingClientRect(); setO({ x: (e.clientX - r.left - r.width / 2) * 0.35, y: (e.clientY - r.top - r.height / 2) * 0.35 }); }}
+      onPointerLeave={() => setO({ x: 0, y: 0 })} animate={o} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+      {children}
+    </motion.a>
+  );
+}
+
+function Counter({ value, decimals = 0, suffix = '' }) {
+  const ref = useRef();
+  const inView = useInView(ref, { once: true, margin: '-20% 0px' });
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const c = animate(0, value, { duration: 2.2, ease: [0.16, 1, 0.3, 1], onUpdate: setV });
+    return () => c.stop();
+  }, [inView, value]);
+  return <span ref={ref}>{v.toFixed(decimals)}<i>{suffix}</i></span>;
+}
+
+/* ---------- sections ---------- */
+function Hero({ ready }) {
+  const ref = useRef();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, -160]);
+  const rot = useTransform(scrollYProgress, [0, 1], [-4, 6]);
+  const sc = useTransform(scrollYProgress, [0, 1], [1, 0.86]);
+  return (
+    <section id="top" className="hero" ref={ref}>
+      <div className="hero-copy">
+        <motion.p className="kicker mono" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 0.2 }}>
+          <i /> Social media creator · AI video maker · Hindi & English
+        </motion.p>
+        {ready && (
+          <h1>
+            <Split text="Ankit" delay={0.15} />
+            <Split text="Singh Patel" delay={0.35} className="serif" />
+          </h1>
+        )}
+        <motion.p className="lede" initial={{ opacity: 0, y: 20 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ delay: 1.1, duration: 0.8 }}>
+          I make videos people can’t scroll past. My Instagram page <b>Green Garden</b> hit <b className="hl">4.4M reel plays</b> in its first month, with Google Flow, ChatGPT, Claude and Gemini doing the heavy lifting and me doing the storytelling.
+        </motion.p>
+        <motion.div className="cta-row" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 1.35 }}>
+          <Magnetic className="btn solid" onClick={() => lenis?.scrollTo('#reels', { duration: 1.6 })} cursor="WATCH">See the reels</Magnetic>
+          <Magnetic className="btn ghost" href={`mailto:${person.email}`} cursor="MAIL">Work with me</Magnetic>
+        </motion.div>
+      </div>
+      <motion.div className="hero-player" style={{ y, rotate: rot, scale: sc }} initial={{ opacity: 0, clipPath: 'inset(50% 0 50% 0 round 28px)' }} animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0% 0 round 28px)' } : {}} transition={{ delay: 0.5, duration: 1.2, ease: [0.76, 0, 0.24, 1] }} data-cursor="LIVE">
+        <Player component={Showreel} durationInFrames={SHOWREEL_FRAMES} compositionWidth={1080} compositionHeight={1350} fps={30} autoPlay loop muted controls={false} clickToPlay={false} acknowledgeRemotionLicense style={{ width: '100%', aspectRatio: '1080/1350' }} />
+        <div className="player-tag mono">Rendered live with Remotion</div>
+      </motion.div>
+      <div className="scroll-hint mono">Scroll to play ↓</div>
+    </section>
+  );
+}
+
+function Marquee() {
+  const { scrollY } = useScroll();
+  const vel = useVelocity(scrollY);
+  const skew = useSpring(useTransform(vel, [-2000, 0, 2000], [-8, 0, 8]), { stiffness: 200, damping: 40 });
+  const row = [...tools, ...tools];
+  return (
+    <motion.div className="marquee" style={{ skewY: skew }}>
+      <div className="marquee-inner">
+        {row.map((t, i) => <span key={i}>{t}<b>✦</b></span>)}
+      </div>
+    </motion.div>
+  );
+}
+
+function ReelCard({ r, i }) {
+  const vref = useRef();
+  const wrap = useRef();
+  const inView = useInView(wrap, { margin: '-15% 0px' });
+  const [hover, setHover] = useState(false);
+  useEffect(() => { const v = vref.current; if (!v) return; (inView && (r.hero || hover)) ? v.play().catch(() => {}) : v.pause(); }, [inView, hover, r.hero]);
+  return (
+    <motion.a ref={wrap} className={`reel ${r.hero ? 'reel-hero' : ''}`} href={`https://www.instagram.com/reel/${r.id}/`} target="_blank" rel="noreferrer" data-cursor="OPEN"
+      initial={{ opacity: 0, y: 80, rotate: i % 2 ? 3 : -3 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 1, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -14 }} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <div className={`phone ${r.hero || hover ? 'live' : ''}`}>
+        <img src={media(`reels/${r.id}.jpg`)} alt={r.title} loading="lazy" />
+        <video ref={vref} src={media(`reels/${r.id}.mp4`)} muted loop playsInline preload={r.hero ? 'auto' : 'none'} />
+        <div className="phone-ui mono"><span>@green_gardee</span><span>♥ {r.likes}</span></div>
+      </div>
+      <div className="reel-meta">
+        <strong>{r.plays}</strong><span className="mono">plays</span>
+        <p>{r.title}</p>
+      </div>
+    </motion.a>
+  );
+}
+
+function Reels() {
+  const ref = useRef();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-62%']);
+  return (
+    <section id="reels" className="reels" ref={ref}>
+      <div className="reels-sticky">
+        <motion.div className="reel-track" style={{ x }}>
+        <div className="sec-head">
+          <span className="mono chap">01 / Instagram</span>
+          <h2>Green Garden<span className="serif"> grew from zero</span></h2>
+          <p>A gardening page I started, scripted, generated and edited myself. Every reel follows one idea: <em>tiny beginning, satisfying ending</em>.</p>
+          <Magnetic className="btn ghost small" href={person.links.instagram} cursor="FOLLOW">@green_gardee ↗</Magnetic>
+        </div>
+          {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} />)}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function Numbers() {
+  return (
+    <section id="numbers" className="numbers">
+      <span className="mono chap">02 / Numbers</span>
+      <div className="num-grid">
+        {stats.map((s, i) => (
+          <Reveal key={s.label} delay={i * 0.08} className="num">
+            <div className="num-big"><Counter value={s.value} decimals={s.decimals} suffix={s.suffix} /></div>
+            <p>{s.label}</p>
+          </Reveal>
+        ))}
+      </div>
+      <Reveal className="num-note mono">All numbers are public Instagram counts from Green Garden, Aug–Dec 2026.</Reveal>
+    </section>
+  );
+}
+
+function Tilt({ children, className, onClick, cursor }) {
+  const [t, setT] = useState({ rx: 0, ry: 0 });
+  return (
+    <motion.button className={className} onClick={onClick} data-cursor={cursor}
+      onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setT({ ry: ((e.clientX - r.left) / r.width - 0.5) * 14, rx: -((e.clientY - r.top) / r.height - 0.5) * 14 }); }}
+      onPointerLeave={() => setT({ rx: 0, ry: 0 })} animate={{ rotateX: t.rx, rotateY: t.ry }} transition={{ type: 'spring', stiffness: 250, damping: 20 }}>
+      {children}
+    </motion.button>
+  );
+}
+
+function Channels({ onPlay }) {
+  const [tab, setTab] = useState('baniya');
+  const ch = channels.find((c) => c.key === tab);
+  return (
+    <section id="channels" className="channels">
+      <div className="sec-head wide">
+        <span className="mono chap">03 / YouTube</span>
+        <h2>Three channels,<span className="serif"> three voices</span></h2>
+      </div>
+      <div className="tabs mono">
+        {channels.map((c) => (
+          <button key={c.key} className={tab === c.key ? 'on' : ''} onClick={() => setTab(c.key)} data-cursor="SWITCH">
+            {tab === c.key && <motion.i layoutId="tabpill" className="pill" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+            <span>{c.name}</span>
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.45 }}>
+          <div className="ch-intro">
+            <p><b>{ch.tag}.</b> {ch.blurb}</p>
+            <Magnetic className="btn ghost small" href={ch.url} cursor="VISIT">Visit channel ↗</Magnetic>
+          </div>
+          <div className={`thumbs n${ch.videos.length}`}>
+            {ch.videos.map((v, i) => (
+              <motion.div key={v.id} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className={i === 0 ? 'feat' : ''}>
+                <Tilt className="thumb" onClick={() => onPlay(v.id)} cursor="PLAY">
+                  <img src={media(`yt/${v.id}.jpg`)} alt={v.title} loading="lazy" />
+                  <span className="play">▶</span>
+                  <div className="thumb-cap"><p>{v.title}</p>{v.views && <span className="mono">{v.views}</span>}</div>
+                </Tilt>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function Built({ onPlay }) {
+  return (
+    <section id="built" className="built">
+      <div className="sec-head wide">
+        <span className="mono chap">04 / Built with AI</span>
+        <h2>I don’t write code.<span className="serif"> I still ship software.</span></h2>
+      </div>
+      <div className="proj-grid">
+        {projects.map((p, i) => (
+          <Reveal key={p.name} delay={i * 0.1} className="proj">
+            <button className="proj-media" onClick={() => onPlay(p.video)} data-cursor="PLAY">
+              <img src={media(`yt/${p.video}.jpg`)} alt={p.name} loading="lazy" /><span className="play">▶</span>
+            </button>
+            <div className="proj-body">
+              <span className="mono">{p.kind}</span>
+              <h3>{p.name}</h3>
+              <p>{p.text}</p>
+              <div className="proj-links">{p.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" data-cursor="OPEN">{l.label} ↗</a>)}</div>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Timeline() {
+  const ref = useRef();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 40%'] });
+  const head = useTransform(scrollYProgress, (v) => `calc(110px + ${v} * (100% - 128px))`);
+  // 2016-2026 take the first 60%, the creator year 2026 is zoomed into the last 40%
+  const pos = (y) => (y <= 2026 ? ((y - 2016) / 10) * 0.6 : 0.6 + (y - 2026) * 0.4) * 100;
+  const marks = [[2016, '2016'], [2018, '2018'], [2020, '2020'], [2022, '2022'], [2024, '2024'], [2026, '2026'], [2026.6, 'Aug'], [2026.92, 'Dec'], [2027, 'Now']];
+  return (
+    <section id="timeline" className="timeline" ref={ref}>
+      <div className="sec-head wide">
+        <span className="mono chap">05 / Timeline</span>
+        <h2>Ten years on<span className="serif"> one edit</span></h2>
+        <p>Front desk, customer care and running my own service desk taught me how people talk, and what makes them listen. Creating is where all of it comes together.</p>
+      </div>
+      <div className="editor">
+        <div className="ruler mono">{marks.map(([y, l]) => <span key={l} style={{ left: `${pos(y)}%` }}>{l}</span>)}</div>
+        <div className="zoom-zone mono" style={{ left: `calc(110px + ${pos(2026) / 100} * (100% - 128px))` }}><span>2026, zoomed in</span></div>
+        {tracks.map((t, ti) => (
+          <div className="track" key={ti}>
+            <span className="lane mono">{t.lane}</span>
+            <div className="lane-body">
+              {t.items.map((it, k) => (
+                <motion.div key={it.title} className={`clip c-${t.lane.toLowerCase()} ${pos(it.to) - pos(it.from) < 5 ? 'narrow' : ''}`} style={{ left: `${pos(it.from)}%`, width: `${pos(it.to) - pos(it.from)}%` }}
+                  initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.9, delay: 0.15 * k + ti * 0.1, ease: [0.16, 1, 0.3, 1] }}>
+                  <span className="clip-label"><b>{it.title}</b><small>{it.sub}</small></span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <motion.div className="playhead" style={{ left: head }}><i /></motion.div>
+      </div>
+      <div className="certs">
+        <Reveal className="cert-col"><span className="mono">Languages</span><p>Hindi (native) · English</p></Reveal>
+        <Reveal className="cert-col" delay={0.08}><span className="mono">Certifications</span><p>CEH · eCPPTv2 · eJPT — a security background that makes me careful with data and accounts.</p></Reveal>
+        <Reveal className="cert-col" delay={0.16}><span className="mono">Education</span><p>BA, University of Allahabad (2025) · Diploma CSE, BTEUP · Jetking Network Admin</p></Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Contact() {
+  const [copied, setCopied] = useState(false);
+  const copy = () => { navigator.clipboard?.writeText(person.email); setCopied(true); setTimeout(() => setCopied(false), 1800); };
+  return (
+    <section id="contact" className="contact">
+      <span className="mono chap">06 / Contact</span>
+      <h2 className="giant">
+        <Reveal>Let’s make your</Reveal>
+        <Reveal delay={0.08}><span className="serif">audience</span> stop</Reveal>
+        <Reveal delay={0.16}>scrolling.</Reveal>
+      </h2>
+      <div className="contact-row">
+        <button className="mail" onClick={copy} data-cursor={copied ? 'COPIED' : 'COPY'}>{person.email}<span className="mono">{copied ? 'copied ✓' : 'click to copy'}</span></button>
+        <div className="socials mono">
+          <a href={person.links.linkedin} target="_blank" rel="noreferrer" data-cursor="OPEN">LinkedIn ↗</a>
+          <a href={person.links.instagram} target="_blank" rel="noreferrer" data-cursor="OPEN">Instagram ↗</a>
+          <a href={person.links.baniya} target="_blank" rel="noreferrer" data-cursor="OPEN">Baniya Dimag ↗</a>
+          <a href={person.links.blank} target="_blank" rel="noreferrer" data-cursor="OPEN">Blank Cheque ↗</a>
+          <a href={person.links.applyn} target="_blank" rel="noreferrer" data-cursor="OPEN">ApplyN ↗</a>
+        </div>
+      </div>
+      <footer className="mono"><span>{person.location}</span><span>Built in React + Remotion · {new Date().getFullYear()}</span></footer>
+    </section>
+  );
+}
+
+function Lightbox({ id, onClose }) {
+  useEffect(() => {
+    const k = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    lenis?.stop();
+    return () => { window.removeEventListener('keydown', k); lenis?.start(); };
+  }, [onClose]);
+  return (
+    <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} data-cursor="CLOSE">
+      <motion.div className="lb-frame" initial={{ scale: 0.85, y: 40 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }} onClick={(e) => e.stopPropagation()}>
+        <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`} title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      </motion.div>
+      <button className="lb-close mono" onClick={onClose}>Close ✕</button>
+    </motion.div>
+  );
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [play, setPlay] = useState(null);
+  useEffect(() => {
+    lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+    let raf;
+    const loop = (t) => { lenis.raf(t); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); lenis.destroy(); };
+  }, []);
+  return (
+    <>
+      <AnimatePresence>{!ready && <Leader onDone={() => setReady(true)} />}</AnimatePresence>
+      <Cursor />
+      <Hud />
+      <main>
+        <Hero ready={ready} />
+        <Marquee />
+        <Reels />
+        <Numbers />
+        <Channels onPlay={setPlay} />
+        <Built onPlay={setPlay} />
+        <Timeline />
+        <Contact />
+      </main>
+      <AnimatePresence>{play && <Lightbox id={play} onClose={() => setPlay(null)} />}</AnimatePresence>
+    </>
+  );
+}
