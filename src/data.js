@@ -77,25 +77,73 @@ export const stats = [
 
 export const tools = ['Google Flow', 'Veo', 'ChatGPT', 'Claude', 'Gemini', 'AI voiceover', 'Video editing', 'Canva', 'Thumbnails', 'Scripting', 'YouTube SEO', 'Instagram Reels'];
 
-export const projects = [
-  {
+export const about = {
+  lines: [
+    'Ten years of my working life were about people.',
+    'A hotel front desk in Jaunpur. Customer care at Tech Mahindra in Noida. Then four years running my own service desk in Fatehpur, getting customers their sand storage, soil mining and brick kiln permissions online, form after form, until approval.',
+    'That desk showed me two things: the same details get typed again and again, and Hindi typing is still painful. So I used AI to build the tools I wished I had, ApplyN and KrutiAI.',
+    'Then I pointed the same AI tools at storytelling. Green Garden on Instagram reached 4.4M plays with its first six reels. Baniya Dimag on YouTube published 13 videos in its first two weeks.',
+  ],
+  facts: [
+    ['Based in', 'Fatehpur, Uttar Pradesh'],
+    ['Open to', 'Indore and relocation'],
+    ['Available', 'Immediately'],
+    ['Speaks', 'Hindi (native), English'],
+  ],
+  offer: [
+    { k: 'Make', v: 'Instagram reels, YouTube Shorts, long-form explainers, AI visuals, voiceover, edit, motion graphics, thumbnails.' },
+    { k: 'Grow', v: 'Trend research, hooks, captions and hashtags, content calendar, YouTube SEO, reading YouTube Studio and vidIQ.' },
+    { k: 'Build', v: 'Small AI-built tools when the work needs one, like the two below, made without a coding background.' },
+  ],
+};
+
+export const method = [
+  { n: '01', t: 'Find the story', d: 'Trend research in vidIQ and on Instagram, then ChatGPT and Gemini to test which angle people actually search for.', tools: 'vidIQ · ChatGPT · Gemini' },
+  { n: '02', t: 'Write the hook first', d: 'The first second decides everything. Scripts in Hinglish, written in Devanagari so the voice reads them naturally.', tools: 'Claude · ChatGPT' },
+  { n: '03', t: 'Make the pictures', d: 'Every shot generated and art-directed in Google Flow with Veo: one look per video, kept consistent from frame one.', tools: 'Google Flow · Veo' },
+  { n: '04', t: 'Give it a voice', d: 'AI voiceover tuned line by line, with pauses where the viewer needs to breathe.', tools: 'AI voiceover' },
+  { n: '05', t: 'Cut to the voice', d: 'Edit, motion graphics and sound that build and release tension in every chapter. Nothing on screen the voice does not need.', tools: 'Edit · Motion · Sound' },
+  { n: '06', t: 'Package and learn', d: 'Thumbnail, title, description and tags, then the numbers in YouTube Studio decide the next topic.', tools: 'Canva · YouTube Studio · SEO' },
+];
+
+export const cases = {
+  applyn: {
+    id: 'applyn',
     name: 'ApplyN',
     kind: 'Chrome extension + web platform',
-    text: 'Fills job, KYC and admission forms in seconds. Built with AI tools and live on the Chrome Web Store.',
+    tagline: 'Save details once. Fill any form in seconds.',
+    video: '5F6brJyqeSM',
     links: [
       { label: 'applyn.in', url: 'https://www.applyn.in/' },
       { label: 'Chrome Web Store', url: 'https://chromewebstore.google.com/detail/pfaheccdbdjnbdmkhdjpfmlbdbmfknhi' },
     ],
-    video: '5F6brJyqeSM',
+    phases: [
+      { k: 'The problem', h: 'The same form, typed a hundred times.', p: 'In cyber cafes and CSC centres one operator types the same name, father’s name, date of birth and address into job, KYC and admission portals for customer after customer. Photos and signatures get resized by hand, and a single typo can cost someone their application.' },
+      { k: 'The fix', h: 'Save a customer once. Fill in one click.', p: 'ApplyN lives in the Chrome side panel. Pick a customer from a saved list or a Google Sheet and it fills every box on the page: text, dropdowns and dates. New portal? Press Scan once and it remembers the fields.' },
+      { k: 'The rules', h: 'It types. You stay in charge.', p: 'ApplyN never bypasses a CAPTCHA or an OTP: the operator types those and checks the form before submitting. Customer data stays in the operator’s own browser unless they turn sharing on.' },
+      { k: 'What it became', h: 'A real product, live and paid.', p: 'Live on the Chrome Web Store, with free photo, signature and PDF tools that run in the browser, a free plan, and paid plans through Razorpay. I shaped the idea, the screens, the copy and the tutorial videos with AI tools.' },
+    ],
+    facts: [['10', 'free forms a day'], ['₹349', 'Essential / month'], ['₹499', 'Pro / month'], ['0', 'CAPTCHAs bypassed']],
   },
-  {
+  krutiai: {
+    id: 'krutiai',
     name: 'KrutiAI',
-    kind: 'Windows software',
-    text: 'Offline Hindi typing, powered by AI and machine learning. Works without an internet connection.',
-    links: [{ label: 'Watch the tutorial', url: 'https://youtu.be/Q6bH-wh8crc' }],
+    kind: 'Windows software · AI + machine learning',
+    tagline: 'Type Kruti Dev in Word without learning the keyboard.',
     video: 'Q6bH-wh8crc',
+    links: [
+      { label: 'KrutiAI page', url: 'https://www.applyn.in/krutiai' },
+      { label: 'Watch the tutorial', url: 'https://youtu.be/Q6bH-wh8crc' },
+    ],
+    phases: [
+      { k: 'The problem', h: 'Offices still run on Kruti Dev.', p: 'Many office and court files in Hindi are still made in the Kruti Dev font. Typing it means learning the old Remington typewriter keys, or Alt codes for joined letters. Google and Windows phonetic tools only write Unicode, so the office files break.' },
+      { k: 'The fix', h: 'Type it the way it sounds.', p: 'Type “karyalay” in English letters, press Space, and Word gets कार्यालय in real Kruti Dev, right where you are typing. Ctrl+Alt+H turns it on. Mangal (Unicode) is one click away.' },
+      { k: 'The AI part', h: 'It learns your office words.', p: 'A small box suggests up to five words, including the next one. Names and phrases you use often come up sooner, and you can train it from your own Word files. Suggestions are worked out on the PC itself, so it works offline.' },
+      { k: 'The proof', h: 'Tested on real government text.', p: 'A simulated typist ran 3,032 Hindi words from press releases, a court judgment and the Constitution through a fresh copy: 99.4% came out right, with 46% fewer key presses than typing every letter.' },
+    ],
+    facts: [['99.4%', 'words right'], ['46%', 'fewer key presses'], ['3,032', 'test words'], ['15', 'day free trial']],
   },
-];
+};
 
 // years on a 2016 → 2027 ruler
 export const tracks = [

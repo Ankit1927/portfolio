@@ -3,14 +3,18 @@ import { motion, useScroll, useTransform, useSpring, useInView, useMotionValueEv
 import Lenis from 'lenis';
 import { Player } from '@remotion/player';
 import { Showreel, SHOWREEL_FRAMES } from './remotion/Showreel';
-import { person, reels, channels, stats, tools, projects, tracks, media } from './data';
+import { person, reels, channels, stats, tools, cases, tracks, media } from './data';
+import { Fold, About, Method, CaseStudy, useCoverflow } from './Deep';
 
 const CHAPTERS = [
   { id: 'top', label: 'Intro' },
+  { id: 'about', label: 'About' },
   { id: 'reels', label: 'Reels' },
   { id: 'numbers', label: 'Numbers' },
+  { id: 'method', label: 'Method' },
   { id: 'channels', label: 'Channels' },
-  { id: 'built', label: 'Built' },
+  { id: 'applyn', label: 'ApplyN' },
+  { id: 'krutiai', label: 'KrutiAI' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'contact', label: 'Contact' },
 ];
@@ -62,7 +66,7 @@ function Hud() {
   const [tc, setTc] = useState('00:00:00:00');
   const [active, setActive] = useState('top');
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const total = Math.round(v * 30 * 92); // the page plays like a 92-second film
+    const total = Math.round(v * 30 * 150); // the page plays like a 150-second film
     const s = Math.floor(total / 30), f = total % 30;
     const p2 = (n) => String(n).padStart(2, '0');
     setTc(`00:${p2(Math.floor(s / 60))}:${p2(s % 60)}:${p2(f)}`);
@@ -135,12 +139,17 @@ function Counter({ value, decimals = 0, suffix = '' }) {
 function Hero({ ready }) {
   const ref = useRef();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -160]);
-  const rot = useTransform(scrollYProgress, [0, 1], [-4, 6]);
-  const sc = useTransform(scrollYProgress, [0, 1], [1, 0.86]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, -120]);
+  const rot = useTransform(scrollYProgress, [0, 1], [-3, 4]);
+  const ry = useTransform(scrollYProgress, [0, 1], [-14, 32]);
+  const rx = useTransform(scrollYProgress, [0, 1], [6, 18]);
+  const pz = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  const cz = useTransform(scrollYProgress, [0, 1], [0, -420]);
+  const cop = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const [m, setM] = useState({ x: 0, y: 0 });
   return (
-    <section id="top" className="hero" ref={ref}>
-      <div className="hero-copy">
+    <section id="top" className="hero" ref={ref} onPointerMove={(e) => setM({ x: e.clientX / window.innerWidth - 0.5, y: e.clientY / window.innerHeight - 0.5 })}>
+      <motion.div className="hero-copy" style={{ z: cz, opacity: cop }}>
         <motion.p className="kicker mono" initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ delay: 0.2 }}>
           <i /> Social media creator · AI video maker · Hindi & English
         </motion.p>
@@ -157,10 +166,12 @@ function Hero({ ready }) {
           <Magnetic className="btn solid" onClick={() => lenis?.scrollTo('#reels', { duration: 1.6 })} cursor="WATCH">See the reels</Magnetic>
           <Magnetic className="btn ghost" href={`mailto:${person.email}`} cursor="MAIL">Work with me</Magnetic>
         </motion.div>
-      </div>
-      <motion.div className="hero-player" style={{ y, rotate: rot, scale: sc }} initial={{ opacity: 0, clipPath: 'inset(50% 0 50% 0 round 28px)' }} animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0% 0 round 28px)' } : {}} transition={{ delay: 0.5, duration: 1.2, ease: [0.76, 0, 0.24, 1] }} data-cursor="LIVE">
+      </motion.div>
+      <motion.div className="hero-tilt" animate={{ rotateY: m.x * 14, rotateX: -m.y * 10 }} transition={{ type: 'spring', stiffness: 80, damping: 18 }}>
+      <motion.div className="hero-player" style={{ y, rotate: rot, rotateY: ry, rotateX: rx, z: pz }} initial={{ opacity: 0, clipPath: 'inset(50% 0 50% 0 round 28px)' }} animate={ready ? { opacity: 1, clipPath: 'inset(0% 0 0% 0 round 28px)' } : {}} transition={{ delay: 0.5, duration: 1.2, ease: [0.76, 0, 0.24, 1] }} data-cursor="LIVE">
         <Player component={Showreel} durationInFrames={SHOWREEL_FRAMES} compositionWidth={1080} compositionHeight={1350} fps={30} autoPlay loop muted controls={false} clickToPlay={false} acknowledgeRemotionLicense style={{ width: '100%', aspectRatio: '1080/1350' }} />
         <div className="player-tag mono">Rendered live with Remotion</div>
+      </motion.div>
       </motion.div>
       <div className="scroll-hint mono">Scroll to play ↓</div>
     </section>
@@ -207,18 +218,21 @@ function ReelCard({ r, i }) {
 function Reels() {
   const ref = useRef();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-62%']);
+  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-50%']);
+  const slots = useRef([]);
+  const bend = useCoverflow(slots, scrollYProgress);
+  useEffect(() => { bend(); window.addEventListener('resize', bend); return () => window.removeEventListener('resize', bend); }, []);
   return (
     <section id="reels" className="reels" ref={ref}>
       <div className="reels-sticky">
         <motion.div className="reel-track" style={{ x }}>
         <div className="sec-head">
-          <span className="mono chap">01 / Instagram</span>
+          <span className="mono chap">02 / Instagram</span>
           <h2>Green Garden<span className="serif"> grew from zero</span></h2>
           <p>A gardening page I started, scripted, generated and edited myself. Every reel follows one idea: <em>tiny beginning, satisfying ending</em>.</p>
           <Magnetic className="btn ghost small" href={person.links.instagram} cursor="FOLLOW">@green_gardee ↗</Magnetic>
         </div>
-          {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} />)}
+          {reels.map((r, i) => <div className="reel-slot" key={r.id} ref={(el) => (slots.current[i] = el)}><div className="reel-3d"><ReelCard r={r} i={i} /></div></div>)}
         </motion.div>
       </div>
     </section>
@@ -227,8 +241,8 @@ function Reels() {
 
 function Numbers() {
   return (
-    <section id="numbers" className="numbers">
-      <span className="mono chap">02 / Numbers</span>
+    <Fold id="numbers" className="numbers" kind="lift">
+      <span className="mono chap">03 / Numbers</span>
       <div className="num-grid">
         {stats.map((s, i) => (
           <Reveal key={s.label} delay={i * 0.08} className="num">
@@ -238,7 +252,7 @@ function Numbers() {
         ))}
       </div>
       <Reveal className="num-note mono">All numbers are public Instagram counts from Green Garden, Aug–Dec 2026.</Reveal>
-    </section>
+    </Fold>
   );
 }
 
@@ -257,9 +271,9 @@ function Channels({ onPlay }) {
   const [tab, setTab] = useState('baniya');
   const ch = channels.find((c) => c.key === tab);
   return (
-    <section id="channels" className="channels">
+    <Fold id="channels" className="channels" kind="drop">
       <div className="sec-head wide">
-        <span className="mono chap">03 / YouTube</span>
+        <span className="mono chap">05 / YouTube</span>
         <h2>Three channels,<span className="serif"> three voices</span></h2>
       </div>
       <div className="tabs mono">
@@ -278,7 +292,7 @@ function Channels({ onPlay }) {
           </div>
           <div className={`thumbs n${ch.videos.length}`}>
             {ch.videos.map((v, i) => (
-              <motion.div key={v.id} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className={i === 0 ? 'feat' : ''}>
+              <motion.div key={v.id} initial={{ opacity: 0, rotateX: -55, z: -240, y: 60 }} whileInView={{ opacity: 1, rotateX: 0, z: 0, y: 0 }} viewport={{ once: true, margin: '-8% 0px' }} transition={{ delay: i * 0.09, duration: 1, ease: [0.16, 1, 0.3, 1] }} className={i === 0 ? 'feat' : ''}>
                 <Tilt className="thumb" onClick={() => onPlay(v.id)} cursor="PLAY">
                   <img src={media(`yt/${v.id}.jpg`)} alt={v.title} loading="lazy" />
                   <span className="play">▶</span>
@@ -289,34 +303,17 @@ function Channels({ onPlay }) {
           </div>
         </motion.div>
       </AnimatePresence>
-    </section>
+    </Fold>
   );
 }
 
-function Built({ onPlay }) {
-  return (
-    <section id="built" className="built">
-      <div className="sec-head wide">
-        <span className="mono chap">04 / Built with AI</span>
-        <h2>I don’t write code.<span className="serif"> I still ship software.</span></h2>
-      </div>
-      <div className="proj-grid">
-        {projects.map((p, i) => (
-          <Reveal key={p.name} delay={i * 0.1} className="proj">
-            <button className="proj-media" onClick={() => onPlay(p.video)} data-cursor="PLAY">
-              <img src={media(`yt/${p.video}.jpg`)} alt={p.name} loading="lazy" /><span className="play">▶</span>
-            </button>
-            <div className="proj-body">
-              <span className="mono">{p.kind}</span>
-              <h3>{p.name}</h3>
-              <p>{p.text}</p>
-              <div className="proj-links">{p.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" data-cursor="OPEN">{l.label} ↗</a>)}</div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
+/* the editor panel stands up from flat on the desk, like opening a laptop */
+function Tl3d({ children }) {
+  const ref = useRef();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 25%'] });
+  const rotateX = useTransform(scrollYProgress, [0, 1], [48, 0]);
+  const z = useTransform(scrollYProgress, [0, 1], [-200, 0]);
+  return <motion.div ref={ref} className="fold-inner" style={{ rotateX, z, transformOrigin: '50% 100%' }}>{children}</motion.div>;
 }
 
 function Timeline() {
@@ -327,9 +324,10 @@ function Timeline() {
   const pos = (y) => (y <= 2026 ? ((y - 2016) / 10) * 0.6 : 0.6 + (y - 2026) * 0.4) * 100;
   const marks = [[2016, '2016'], [2018, '2018'], [2020, '2020'], [2022, '2022'], [2024, '2024'], [2026, '2026'], [2026.6, 'Aug'], [2026.92, 'Dec'], [2027, 'Now']];
   return (
-    <section id="timeline" className="timeline" ref={ref}>
+    <section id="timeline" className="timeline fold" ref={ref}>
+      <Tl3d>
       <div className="sec-head wide">
-        <span className="mono chap">05 / Timeline</span>
+        <span className="mono chap">08 / Timeline</span>
         <h2>Ten years on<span className="serif"> one edit</span></h2>
         <p>Front desk, customer care and running my own service desk taught me how people talk, and what makes them listen. Creating is where all of it comes together.</p>
       </div>
@@ -356,6 +354,7 @@ function Timeline() {
         <Reveal className="cert-col" delay={0.08}><span className="mono">Certifications</span><p>CEH · eCPPTv2 · eJPT — a security background that makes me careful with data and accounts.</p></Reveal>
         <Reveal className="cert-col" delay={0.16}><span className="mono">Education</span><p>BA, University of Allahabad (2025) · Diploma CSE, BTEUP · Jetking Network Admin</p></Reveal>
       </div>
+      </Tl3d>
     </section>
   );
 }
@@ -364,8 +363,8 @@ function Contact() {
   const [copied, setCopied] = useState(false);
   const copy = () => { navigator.clipboard?.writeText(person.email); setCopied(true); setTimeout(() => setCopied(false), 1800); };
   return (
-    <section id="contact" className="contact">
-      <span className="mono chap">06 / Contact</span>
+    <Fold id="contact" className="contact" kind="push">
+      <span className="mono chap">09 / Contact</span>
       <h2 className="giant">
         <Reveal>Let’s make your</Reveal>
         <Reveal delay={0.08}><span className="serif">audience</span> stop</Reveal>
@@ -382,7 +381,7 @@ function Contact() {
         </div>
       </div>
       <footer className="mono"><span>{person.location}</span><span>Built in React + Remotion · {new Date().getFullYear()}</span></footer>
-    </section>
+    </Fold>
   );
 }
 
@@ -421,10 +420,13 @@ export default function App() {
       <main>
         <Hero ready={ready} />
         <Marquee />
+        <About />
         <Reels />
         <Numbers />
+        <Method />
         <Channels onPlay={setPlay} />
-        <Built onPlay={setPlay} />
+        <CaseStudy c={cases.applyn} index={6} onPlay={setPlay} light />
+        <CaseStudy c={cases.krutiai} index={7} onPlay={setPlay} />
         <Timeline />
         <Contact />
       </main>
