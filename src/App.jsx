@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, useSpring, useInView, useMotionValueEv
 import Lenis from 'lenis';
 import { Player } from '@remotion/player';
 import { Showreel, SHOWREEL_FRAMES } from './remotion/Showreel';
-import { person, reels, channels, stats, tools, cases, tracks, media } from './data';
+import { person, reels, channels, stats, tools, cases, tracks, media, design } from './data';
 import { Fold, About, Method, CaseStudy, useCoverflow } from './Deep';
 
 const CHAPTERS = [
@@ -13,6 +13,7 @@ const CHAPTERS = [
   { id: 'numbers', label: 'Numbers' },
   { id: 'method', label: 'Method' },
   { id: 'channels', label: 'Channels' },
+  { id: 'design', label: 'Design' },
   { id: 'applyn', label: 'ApplyN' },
   { id: 'krutiai', label: 'KrutiAI' },
   { id: 'timeline', label: 'Timeline' },
@@ -318,6 +319,86 @@ function Channels({ onPlay }) {
   );
 }
 
+/* ---------- Graphic design: a pinboard of posts, opened one project at a time ---------- */
+function Design({ onOpen }) {
+  const [tab, setTab] = useState('client');
+  const grp = design.groups.find((x) => x.key === tab);
+  const list = design.projects.filter((p) => p.group === tab);
+  return (
+    <Fold id="design" className="design" kind="lift">
+      <div className="sec-head wide">
+        <span className="mono chap">06 / Graphic design</span>
+        <h2>Posts that sell,<span className="serif"> not decorate</span></h2>
+        <p className="ds-lead">{design.intro}</p>
+      </div>
+      <div className="tabs mono">
+        {design.groups.map((c) => (
+          <button key={c.key} className={tab === c.key ? 'on' : ''} onClick={() => setTab(c.key)} data-cursor="SWITCH">
+            {tab === c.key && <motion.i layoutId="dspill" className="pill" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+            <span>{c.name}</span>
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.45 }}>
+          <p className="ds-note">{grp.blurb}</p>
+          <div className="ds-board">
+            {list.map((p, i) => (
+              <motion.div key={p.key} className="ds-item" initial={{ opacity: 0, rotateX: -40, y: 60 }} whileInView={{ opacity: 1, rotateX: 0, y: 0 }} viewport={{ once: true, margin: '-6% 0px' }} transition={{ delay: (i % 3) * 0.08, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
+                <Tilt className="ds-card" onClick={() => onOpen({ p, i: 0 })} cursor="OPEN">
+                  <img src={media(`${p.images[0].src}-t.webp`)} alt={p.images[0].alt} loading="lazy" style={{ aspectRatio: p.images[0].r }} />
+                  {p.images.length > 1 && <span className="ds-count mono">{p.images.length} pieces</span>}
+                </Tilt>
+                <div className="ds-cap">
+                  <p><b>{p.title}</b> <span>{p.kind}</span></p>
+                  <p className="ds-idea">{p.idea}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </Fold>
+  );
+}
+
+function DesignBox({ p, start, onClose }) {
+  const [i, setI] = useState(start);
+  const n = p.images.length;
+  const go = (d) => setI((v) => (v + d + n) % n);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    window.addEventListener('keydown', k);
+    lenis?.stop();
+    return () => { window.removeEventListener('keydown', k); lenis?.start(); };
+  }, [n]);
+  const im = p.images[i];
+  return (
+    <motion.div className="lightbox ds-box" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} data-cursor="CLOSE">
+      <motion.div className="ds-frame" initial={{ scale: 0.94, y: 24 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }} onClick={(e) => e.stopPropagation()} data-cursor="">
+        <div className="ds-view">
+          <AnimatePresence mode="wait">
+            <motion.img key={im.src} src={media(`${im.src}.webp`)} alt={im.alt} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.3 }} />
+          </AnimatePresence>
+          {n > 1 && <><button className="ds-arrow l mono" onClick={() => go(-1)} aria-label="Previous">←</button><button className="ds-arrow r mono" onClick={() => go(1)} aria-label="Next">→</button></>}
+        </div>
+        <aside className="ds-side">
+          <span className="mono chap">{p.group === 'client' ? 'Client work' : 'Self-initiated · invented brand'}</span>
+          <h3>{p.title}</h3>
+          <p className="ds-kind mono">{p.kind}</p>
+          <p>{p.idea}</p>
+          <p className="ds-alt">{im.alt}{n > 1 && <span className="mono"> · {i + 1} / {n}</span>}</p>
+          <div className="ds-tags">{p.tags.map((t) => <span key={t} className="mono">{t}</span>)}</div>
+          {n > 1 && <div className="ds-strip">{p.images.map((x, j) => (
+            <button key={x.src} className={j === i ? 'on' : ''} onClick={() => setI(j)} aria-label={x.alt}><img src={media(`${x.src}-t.webp`)} alt="" /></button>
+          ))}</div>}
+        </aside>
+      </motion.div>
+      <button className="lb-close mono" onClick={onClose}>Close ✕</button>
+    </motion.div>
+  );
+}
+
 /* the editor panel stands up from flat on the desk, like opening a laptop */
 function Tl3d({ children }) {
   const ref = useRef();
@@ -338,7 +419,7 @@ function Timeline() {
     <section id="timeline" className="timeline fold" ref={ref}>
       <Tl3d>
       <div className="sec-head wide">
-        <span className="mono chap">08 / Timeline</span>
+        <span className="mono chap">09 / Timeline</span>
         <h2>Ten years on<span className="serif"> one edit</span></h2>
         <p>Front desk, customer care and running my own service desk taught me how people talk, and what makes them listen. Creating is where all of it comes together.</p>
       </div>
@@ -375,7 +456,7 @@ function Contact() {
   const copy = () => { navigator.clipboard?.writeText(person.email); setCopied(true); setTimeout(() => setCopied(false), 1800); };
   return (
     <Fold id="contact" className="contact" kind="push">
-      <span className="mono chap">09 / Contact</span>
+      <span className="mono chap">10 / Contact</span>
       <h2 className="giant">
         <Reveal>Let’s make your</Reveal>
         <Reveal delay={0.08}><span className="serif">audience</span> stop</Reveal>
@@ -458,6 +539,7 @@ function Lightbox({ id, onClose }) {
 export default function App() {
   const [ready, setReady] = useState(false);
   const [play, setPlay] = useState(null);
+  const [show, setShow] = useState(null);
   useEffect(() => {
     const warm = () => loadYT();
     const t = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm) : warm()), 2500);
@@ -483,12 +565,14 @@ export default function App() {
         <Numbers />
         <Method />
         <Channels onPlay={setPlay} />
-        <CaseStudy c={cases.applyn} index={6} onPlay={setPlay} light />
-        <CaseStudy c={cases.krutiai} index={7} onPlay={setPlay} />
+        <Design onOpen={setShow} />
+        <CaseStudy c={cases.applyn} index={7} onPlay={setPlay} light />
+        <CaseStudy c={cases.krutiai} index={8} onPlay={setPlay} />
         <Timeline />
         <Contact />
       </main>
       <AnimatePresence>{play && <Lightbox id={play} onClose={() => setPlay(null)} />}</AnimatePresence>
+      <AnimatePresence>{show && <DesignBox p={show.p} start={show.i} onClose={() => setShow(null)} />}</AnimatePresence>
     </>
   );
 }
